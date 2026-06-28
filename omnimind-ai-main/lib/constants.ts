@@ -1,0 +1,77 @@
+// Design tokens and tool catalog — single source of truth for all colors and tool metadata
+
+export const THEME = {
+  canvas: "#111111",
+  surface: "#1e1e1e",
+  surfaceRaised: "#252525",
+  surfaceHover: "#2a2a2a",
+  accent: "#7852ee",
+  accentHover: "#a882ff",
+  accentTint: "rgba(120,82,238,0.15)",
+  accentBorder: "rgba(120,82,238,0.4)",
+  fg: "#ffffff",
+  fgBody: "#dadada",
+  fgMuted: "#a0a0a0",
+  fgDim: "#606060",
+  border: "#2e2e2e",
+  borderHover: "#3a3a3a",
+  ts: "#5a8fcc",
+  css: "#b05fa0",
+  json: "#c4a84f",
+  success: "#4e9e6e",
+  warning: "#c47f3a",
+  error: "#b05050",
+  orange: "#f97316",
+  blue: "#5a8fcc",
+  green: "#4e9e6e",
+  purple: "#a882ff",
+  teal: "#4dd9cf",
+  fontSans: "Inter",
+  fontMono: "JetBrains Mono",
+  borderRadius: { chip: "6px", card: "8px", modal: "10px" },
+} as const
+
+import type { AITool } from "./types"
+
+export const TOOL_CATALOG: AITool[] = [
+  {
+    id: "claude",
+    name: "Claude Code",
+    vendor: "Anthropic",
+    iconId: "terminal",
+    color: "#f97316",
+    description: "Agentic AI coding tool in your terminal",
+  },
+  {
+    id: "antigravity",
+    name: "Antigravity",
+    vendor: "Antigravity Inc.",
+    iconId: "wind",
+    color: "#5a8fcc",
+    description: "AI-native code editor with deep context",
+  },
+  {
+    id: "chatgpt",
+    name: "ChatGPT",
+    vendor: "OpenAI",
+    iconId: "message-square",
+    color: "#4e9e6e",
+    description: "Conversational AI for code generation",
+  },
+  {
+    id: "grok",
+    name: "Grok",
+    vendor: "xAI",
+    iconId: "zap",
+    color: "#a882ff",
+    description: "Real-time AI with deep reasoning",
+  },
+  {
+    id: "gemini",
+    name: "Gemini",
+    vendor: "Google",
+    iconId: "sparkles",
+    color: "#4dd9cf",
+    description: "Multimodal AI with code understanding",
+  },
+]

@@ -1,58 +1,104 @@
 "use client"
 
-import { Search, GitCommit, RefreshCw, Sparkles } from "lucide-react"
+import { Search, Camera, RefreshCw } from "lucide-react"
+import { useSchema } from "@/lib/schema-context"
+import { useToast } from "@/lib/toast-context"
+import { NAV_ITEMS } from "@/components/dashboard/Sidebar"
+import { calcSchemaScore } from "@/lib/score-utils"
 
-export function TopBar() {
+const VIEW_ACTIONS_VISIBLE = new Set(["dashboard", "context"])
+
+export function TopBar({
+  projectName,
+  activePage,
+}: {
+  projectName: string
+  activePage: string
+}) {
+  const schema = useSchema()
+  const showToast = useToast()
+
+  const viewLabel = NAV_ITEMS.find((n) => n.id === activePage)?.label ?? "Dashboard"
+  const showActions = VIEW_ACTIONS_VISIBLE.has(activePage)
+
+  const handleSnapshot = () => {
+    try {
+      const snapshot = {
+        id: Date.now(),
+        timestamp: new Date().toISOString(),
+        label: `${projectName} — ${new Date().toLocaleTimeString()}`,
+        projectName,
+        techStack: schema.techStack,
+        goals: schema.goals,
+        constraints: schema.constraints,
+        score: calcSchemaScore(schema.techStack, schema.goals, schema.constraints),
+      }
+      const existing = JSON.parse(localStorage.getItem("omnimind-snapshots") ?? "[]")
+      localStorage.setItem(
+        "omnimind-snapshots",
+        JSON.stringify([snapshot, ...existing].slice(0, 20))
+      )
+      showToast(`Snapshot saved — ${new Date().toLocaleTimeString()}`)
+    } catch {
+      showToast("Failed to save snapshot", "error")
+    }
+  }
+
   return (
-    <header className="flex items-center gap-4 px-6 h-14 border-b border-[rgba(255,255,255,0.07)] bg-[#0d0d12] sticky top-0 z-30">
+    <header className="flex items-center gap-4 px-6 h-14 border-b border-[#2e2e2e] bg-[#111111] sticky top-0 z-30 flex-shrink-0">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-sm flex-shrink-0">
-        <span className="text-[#4e4c6a]">OmniMind</span>
-        <span className="text-[#4e4c6a]">/</span>
-        <span className="text-[#8a88a8]">omni-api-gateway</span>
-        <span className="text-[#4e4c6a]">/</span>
-        <span className="font-medium text-[#eeedf8]">Context Hub</span>
+        <span className="text-[#606060]">OmniMind</span>
+        <span className="text-[#606060]">/</span>
+        <span className="text-[#a0a0a0]">{projectName}</span>
+        <span className="text-[#606060]">/</span>
+        <span className="font-medium text-[#ffffff]">{viewLabel}</span>
+      </div>
+
+      {/* Status badge */}
+      <div className="flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-md border border-[#2e2e2e] text-[#4e9e6e] bg-[rgba(78,158,110,0.08)]">
+        <span className="size-1.5 rounded-full bg-[#4e9e6e] animate-pulse" />
+        Active
       </div>
 
       {/* Search */}
-      <div className="flex-1 max-w-xs ml-4">
-        <div className="relative">
-          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#4e4c6a]" />
-          <input
-            type="text"
-            placeholder="Search context…"
-            className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs bg-[#13131a] border border-[rgba(255,255,255,0.07)] text-[#eeedf8] placeholder:text-[#4e4c6a] outline-none focus:border-[rgba(120,82,238,0.4)] focus:bg-[rgba(120,82,238,0.05)] transition-all"
-          />
-          <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] font-mono text-[#4e4c6a] bg-[rgba(255,255,255,0.05)] px-1 py-0.5 rounded">
-            ⌘K
-          </kbd>
-        </div>
+      <div className="relative max-w-56 ml-2">
+        <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#606060]" />
+        <input
+          type="text"
+          placeholder="Search context…"
+          className="w-full pl-7 pr-3 py-1.5 rounded-lg text-xs bg-[#1e1e1e] border border-[#2e2e2e] text-[#dadada] placeholder:text-[#606060] outline-none hover:border-[#3a3a3a] focus:border-[rgba(120,82,238,0.4)] transition-colors cursor-text"
+        />
       </div>
 
       <div className="flex-1" />
 
-      {/* Right actions */}
-      <div className="flex items-center gap-2">
-        {/* Commit hash */}
-        <div className="hidden md:flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1.5 rounded-lg bg-[#13131a] border border-[rgba(255,255,255,0.07)] text-[#4e4c6a]">
-          <GitCommit size={11} />
-          <span>a3f9c12</span>
+      {/* Conditional actions */}
+      {showActions && (
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleSnapshot}
+            className="cursor-pointer flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-[#2e2e2e] bg-[#1e1e1e] text-[#a0a0a0] hover:border-[#3a3a3a] hover:text-[#dadada] transition-colors"
+          >
+            <Camera size={12} />
+            Snapshot
+          </button>
+          <button
+            onClick={() => showToast("Context synced across tools")}
+            className="cursor-pointer flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-[#2e2e2e] bg-[#1e1e1e] text-[#a0a0a0] hover:border-[#3a3a3a] hover:text-[#dadada] transition-colors"
+          >
+            <RefreshCw size={12} />
+            Sync
+          </button>
+          <button
+            onClick={() => showToast("Context regenerated")}
+            className="cursor-pointer flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg text-white transition-all hover:opacity-90 active:scale-95"
+            style={{ background: "linear-gradient(135deg, #7852ee, #9b72ff)" }}
+          >
+            Regenerate
+          </button>
         </div>
-
-        {/* Sync status */}
-        <div className="flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-lg bg-[rgba(52,211,153,0.08)] border border-[rgba(52,211,153,0.2)] text-[#34d399]">
-          <RefreshCw size={11} />
-          <span className="hidden sm:inline">Synced</span>
-        </div>
-
-        {/* Generate context button */}
-        <button className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg text-white transition-all duration-150 hover:opacity-90 active:scale-95"
-          style={{ background: "linear-gradient(135deg, #7852ee, #a882ff)" }}
-        >
-          <Sparkles size={11} />
-          <span className="hidden sm:inline">Regenerate</span>
-        </button>
-      </div>
+      )}
     </header>
   )
 }

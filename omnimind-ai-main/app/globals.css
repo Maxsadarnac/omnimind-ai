@@ -4,84 +4,92 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'Inter', var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', var(--font-jetbrains-mono), ui-monospace, monospace;
 
-  /* OmniMind AI — dark SaaS theme */
-  --color-background:       #0d0d12;
-  --color-surface:          #13131a;
-  --color-surface-raised:   #1a1a26;
-  --color-surface-overlay:  #1f1f2e;
-  --color-border:           rgba(255,255,255,0.07);
-  --color-border-bright:    rgba(255,255,255,0.12);
+  /* ── OmniMind AI — Obsidian-inspired matte dark ── */
+  --color-canvas:         #111111;
+  --color-surface:        #1e1e1e;
+  --color-surface-raised: #252525;
+  --color-surface-hover:  #2a2a2a;
 
-  --color-foreground:        #eeedf8;
-  --color-foreground-muted:  #8a88a8;
-  --color-foreground-subtle: #4e4c6a;
+  /* Violet accent — used sparingly */
+  --color-accent:        #7852ee;
+  --color-accent-hover:  #a882ff;
+  --color-accent-tint:   rgba(120,82,238,0.15);
+  --color-accent-border: rgba(120,82,238,0.4);
+  --color-accent-fg:     #ffffff;
 
-  /* Violet primary */
-  --color-primary:      #7852ee;
-  --color-primary-end:  #a882ff;
-  --color-primary-dim:  rgba(120,82,238,0.15);
-  --color-primary-glow: rgba(120,82,238,0.25);
-  --color-primary-fg:   #ffffff;
+  /* Text hierarchy */
+  --color-fg:          #ffffff;
+  --color-fg-body:     #dadada;
+  --color-fg-muted:    #a0a0a0;
+  --color-fg-dim:      #606060;
 
-  /* Accents */
-  --color-cyan:       #4dd9e0;
-  --color-cyan-dim:   rgba(77,217,224,0.12);
-  --color-success:    #34d399;
-  --color-success-dim:rgba(52,211,153,0.12);
-  --color-warning:    #fbbf24;
-  --color-danger:     #f87171;
+  /* Borders */
+  --color-border:       #2e2e2e;
+  --color-border-hover: #3a3a3a;
 
-  /* Shadcn compat tokens */
-  --color-card:              var(--color-surface);
-  --color-card-foreground:   var(--color-foreground);
-  --color-popover:           var(--color-surface-raised);
-  --color-popover-foreground:var(--color-foreground);
-  --color-muted:             var(--color-surface-raised);
-  --color-muted-foreground:  var(--color-foreground-muted);
-  --color-accent:            var(--color-surface-overlay);
-  --color-accent-foreground: var(--color-foreground);
-  --color-destructive:       var(--color-danger);
-  --color-ring:              var(--color-primary);
-  --color-input:             var(--color-border-bright);
+  /* Syntax indicator colors */
+  --color-ts:      #5a8fcc;
+  --color-css-c:   #b05fa0;
+  --color-json:    #c4a84f;
+  --color-success: #4e9e6e;
+  --color-warning: #c47f3a;
+  --color-error:   #b05050;
 
-  --radius-sm:  0.375rem;
-  --radius-md:  0.5rem;
-  --radius-lg:  0.75rem;
-  --radius-xl:  1rem;
-  --radius-2xl: 1.25rem;
-  --radius:     0.625rem;
+  /* shadcn compat */
+  --color-background:         var(--color-canvas);
+  --color-foreground:         var(--color-fg);
+  --color-card:               var(--color-surface);
+  --color-card-foreground:    var(--color-fg);
+  --color-popover:            var(--color-surface-raised);
+  --color-popover-foreground: var(--color-fg);
+  --color-primary:            var(--color-accent);
+  --color-primary-foreground: var(--color-accent-fg);
+  --color-muted:              var(--color-surface-raised);
+  --color-muted-foreground:   var(--color-fg-muted);
+  --color-ring:               var(--color-accent);
+  --color-input:              var(--color-border-hover);
+  --color-destructive:        var(--color-error);
+  --color-border:             #2e2e2e;
+
+  --radius: 0.5rem;
 }
 
 @layer base {
   * {
     box-sizing: border-box;
-    border-color: var(--color-border);
-    outline-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+    border-color: #2e2e2e;
   }
 
   html {
     color-scheme: dark;
-    background-color: var(--color-background);
+    background-color: #111111;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    background-color: #111111;
+    color: #dadada;
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 1px rgba(120,82,238,0.5);
+  }
+
+  ::placeholder {
+    color: #606060;
   }
 
   ::-webkit-scrollbar { width: 4px; height: 4px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-border-bright);
+    background: #2e2e2e;
     border-radius: 99px;
   }
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-foreground-subtle);
-  }
+  ::-webkit-scrollbar-thumb:hover { background: #3a3a3a; }
 }

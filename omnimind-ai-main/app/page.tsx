@@ -1,16 +1,26 @@
 "use client"
 
 import { useState } from "react"
-import { Sidebar } from "@/components/dashboard/Sidebar"
+import { Sidebar, PROJECTS, type Project } from "@/components/dashboard/Sidebar"
 import { TopBar } from "@/components/dashboard/TopBar"
-import { SchemaCards } from "@/components/dashboard/SchemaCards"
-import { SmartExport } from "@/components/dashboard/SmartExport"
-import { AIToolSelector } from "@/components/dashboard/AIToolSelector"
-import { ContextHealthBar } from "@/components/dashboard/ContextHealthBar"
+import { DashboardView } from "@/components/DashboardView"
+import { SchemaGrid } from "@/components/SchemaGrid"
+import { ToolSelector } from "@/components/ToolSelector"
+import { ExportEngine } from "@/components/ExportEngine"
+import { ToastProvider } from "@/lib/toast-context"
+import { SchemaProvider } from "@/lib/schema-context"
+import { TokenEstimator } from "@/components/TokenEstimator"
+import { ExportLockedPreview } from "@/components/ExportLockedPreview"
+import { GitHubBanner } from "@/components/GitHubBanner"
+import { FileDropZone } from "@/components/FileDropZone"
 
-export default function Page() {
+type Page = "dashboard" | "context" | "exports"
+
+export default function App() {
+  const [activePage, setActivePage] = useState<Page>("dashboard")
+  const [activeProject, setActiveProject] = useState<Project>(PROJECTS[0])
   const [activeTools, setActiveTools] = useState<Set<string>>(
-    new Set(["claude", "cursor", "chatgpt", "grok"])
+    new Set(["claude", "antigravity", "chatgpt", "grok"])
   )
 
   const toggleTool = (id: string) =>
@@ -20,60 +30,66 @@ export default function Page() {
       return next
     })
 
+  // Switching project resets schema by remounting SchemaProvider with a new key
+  const handleProjectChange = (p: Project) => {
+    setActiveProject(p)
+  }
+
   return (
-    <div className="flex min-h-screen bg-[#0d0d12] text-[#eeedf8]">
-      {/* Sidebar */}
-      <Sidebar />
+    <ToastProvider>
+      <SchemaProvider key={activeProject.id} projectName={activeProject.name}>
+        <div className="flex h-screen bg-[#111111] text-[#dadada] overflow-hidden">
+          <Sidebar
+            activePage={activePage}
+            activeProject={activeProject}
+            onNavChange={(id) => setActivePage(id as Page)}
+            onProjectChange={handleProjectChange}
+          />
 
-      {/* Main */}
-      <div className="flex flex-col flex-1 min-w-0">
-        <TopBar />
+          <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+            <TopBar projectName={activeProject.name} activePage={activePage} />
 
-        <main className="flex-1 overflow-y-auto px-6 py-6 space-y-8">
-          {/* Page header */}
-          <div className="flex items-start justify-between">
-            <div>
-              <h1 className="text-xl font-bold text-[#eeedf8] tracking-tight text-balance">
-                Context Hub
-              </h1>
-              <p className="text-sm text-[#4e4c6a] mt-1">
-                Manage and export your project context for all connected AI tools
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-mono px-3 py-1.5 rounded-full border border-[rgba(120,82,238,0.3)] bg-[rgba(120,82,238,0.08)] text-[#a882ff]">
-              <span className="size-1.5 rounded-full bg-[#7852ee] animate-pulse" />
-              Context live
-            </div>
+            {activePage === "context" && <TokenEstimator />}
+
+            <main className="flex-1 overflow-y-auto px-6 py-7">
+              {activePage === "dashboard" && (
+                <DashboardView
+                  activeTools={activeTools}
+                  projectName={activeProject.name}
+                  onNavigate={(page) => setActivePage(page as Page)}
+                />
+              )}
+
+              {activePage === "context" && (
+                <div className="space-y-5">
+                  <GitHubBanner />
+                  <FileDropZone />
+                  <SchemaGrid />
+                </div>
+              )}
+
+              {activePage === "exports" && (
+                <div className="space-y-8">
+                  <div id="tool-selector-anchor">
+                    <ToolSelector activeTools={activeTools} onToggle={toggleTool} />
+                  </div>
+                  <div className="h-px bg-[#2e2e2e]" />
+                  {activeTools.size === 0 ? (
+                    <ExportLockedPreview
+                      onGoToTools={() =>
+                        document.getElementById("tool-selector-anchor")?.scrollIntoView({ behavior: "smooth" })
+                      }
+                    />
+                  ) : (
+                    <ExportEngine activeTools={activeTools} />
+                  )}
+                </div>
+              )}
+
+            </main>
           </div>
-
-          {/* Context health */}
-          <ContextHealthBar />
-
-          {/* Schema cards 2×2 grid */}
-          <section>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-semibold text-[#eeedf8]">Project Schema</h2>
-              <span className="text-[11px] text-[#4e4c6a]">Auto-updated on save</span>
-            </div>
-            <SchemaCards />
-          </section>
-
-          {/* Divider */}
-          <div className="h-px bg-[rgba(255,255,255,0.05)]" />
-
-          {/* AI Tool Selector */}
-          <AIToolSelector activeTools={activeTools} onToggle={toggleTool} />
-
-          {/* Divider */}
-          <div className="h-px bg-[rgba(255,255,255,0.05)]" />
-
-          {/* Smart Export Engine */}
-          <SmartExport activeTools={activeTools} />
-
-          {/* Footer spacer */}
-          <div className="h-4" />
-        </main>
-      </div>
-    </div>
+        </div>
+      </SchemaProvider>
+    </ToastProvider>
   )
 }
