@@ -50,9 +50,11 @@ export function SchemaProvider({ projectName, children }: { projectName: string;
   const [goals, setGoals] = useState<Goal[]>(DEFAULT_GOALS)
   const [constraints, setConstraints] = useState<Constraint[]>(DEFAULT_CONSTRAINTS)
 
+  const storageKey = `omnimind-schema-${projectName}`
+
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("omnimind-schema")
+      const saved = localStorage.getItem(storageKey)
       if (saved) {
         const { t, g, c } = JSON.parse(saved)
         if (t) setTechStack(t)
@@ -60,13 +62,13 @@ export function SchemaProvider({ projectName, children }: { projectName: string;
         if (c) setConstraints(c)
       }
     } catch {}
-  }, [])
+  }, [storageKey])
 
   useEffect(() => {
     try {
-      localStorage.setItem("omnimind-schema", JSON.stringify({ t: techStack, g: goals, c: constraints }))
+      localStorage.setItem(storageKey, JSON.stringify({ t: techStack, g: goals, c: constraints }))
     } catch {}
-  }, [techStack, goals, constraints])
+  }, [storageKey, techStack, goals, constraints])
 
   return (
     <Ctx.Provider value={{ projectName, techStack, goals, constraints, setTechStack, setGoals, setConstraints }}>

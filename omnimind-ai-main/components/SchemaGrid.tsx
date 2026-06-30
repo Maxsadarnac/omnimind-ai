@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Layers, Target, Shield, FolderTree, Plus, Check, X, ChevronRight, RefreshCw } from "lucide-react"
 import { useSchema, type TechTag, type Goal, type Constraint } from "@/lib/schema-context"
 import { useToast } from "@/lib/toast-context"
@@ -382,46 +382,89 @@ function DirectoryCard() {
   )
 }
 
-/* ── Smart Context Tags ── */
-const INFERRED_TAGS = [
-  "Inferred: API-heavy project",
-  "Inferred: Auth complexity",
-  "Inferred: Monorepo structure",
-]
-
+/* ── Smart Context Tags (AI-inferred via Gemini) ── */
 function SmartContextTags() {
+  const { projectName, techStack, goals, constraints } = useSchema()
   const showToast = useToast()
+  const [tags, setTags] = useState<string[]>([])
+  const [quality, setQuality] = useState<number | null>(null)
+  const [insight, setInsight] = useState<string>("")
+  const [loading, setLoading] = useState(true)
+
+  const analyze = async () => {
+    setLoading(true)
+    try {
+      const res = await fetch("/api/analyze-context", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectName, techStack, goals, constraints }),
+      })
+      if (!res.ok) throw new Error("request failed")
+      const data = await res.json()
+      setTags(Array.isArray(data.tags) ? data.tags : [])
+      setQuality(typeof data.quality === "number" ? data.quality : null)
+      setInsight(typeof data.insight === "string" ? data.insight : "")
+    } catch {
+      showToast("Could not analyze context", "error")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    analyze()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className="rounded-lg border border-[#2e2e2e] bg-[#1e1e1e] p-4 mb-4">
       <div className="flex items-center justify-between mb-3">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-[#606060]">
-          AI-inferred context tags
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#606060]">
+            AI-inferred context tags
+          </p>
+          {quality !== null && (
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded text-[#a882ff] bg-[rgba(120,82,238,0.1)]">
+              {quality}/100
+            </span>
+          )}
+        </div>
         <button
-          onClick={() => showToast("Re-analyzing project context...")}
-          className="cursor-pointer flex items-center gap-1 text-[10px] text-[#606060] hover:text-[#a0a0a0] transition-colors"
+          onClick={analyze}
+          disabled={loading}
+          className="cursor-pointer flex items-center gap-1 text-[10px] text-[#606060] hover:text-[#a0a0a0] transition-colors disabled:opacity-50"
         >
-          <RefreshCw size={11} />
+          <RefreshCw size={11} className={loading ? "animate-spin" : ""} />
           Refresh
         </button>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {INFERRED_TAGS.map((tag) => (
-          <span
-            key={tag}
-            className="flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded border"
-            style={{
-              color: "#a882ff",
-              backgroundColor: "rgba(120,82,238,0.1)",
-              borderColor: "rgba(120,82,238,0.25)",
-            }}
-          >
-            <span className="size-1.5 rounded-full bg-[#7852ee] flex-shrink-0" />
-            {tag}
-          </span>
-        ))}
+      <div className="flex flex-wrap gap-2 min-h-[28px]">
+        {loading ? (
+          [0, 1, 2].map((i) => (
+            <span key={i} className="h-[26px] w-24 rounded bg-[#252525] animate-pulse" />
+          ))
+        ) : tags.length === 0 ? (
+          <span className="text-[11px] text-[#606060]">No tags inferred yet.</span>
+        ) : (
+          tags.map((tag) => (
+            <span
+              key={tag}
+              className="flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded border"
+              style={{
+                color: "#a882ff",
+                backgroundColor: "rgba(120,82,238,0.1)",
+                borderColor: "rgba(120,82,238,0.25)",
+              }}
+            >
+              <span className="size-1.5 rounded-full bg-[#7852ee] flex-shrink-0" />
+              {tag}
+            </span>
+          ))
+        )}
       </div>
+      {insight && !loading && (
+        <p className="text-[11px] text-[#606060] mt-3 leading-relaxed">{insight}</p>
+      )}
     </div>
   )
 }

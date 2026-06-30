@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Copy, Check, Download, Terminal, MessageSquare, Zap, Sparkles, Wind } from "lucide-react"
+import { Copy, Check, Download, Terminal, MessageSquare, Zap, Sparkles, Wind, Wand2 } from "lucide-react"
 import { useSchema } from "@/lib/schema-context"
 import { useToast } from "@/lib/toast-context"
 import { generateExportContent } from "@/lib/export-utils"
@@ -80,10 +80,13 @@ function ExportCard({ tool, active }: { tool: ToolDef; active: boolean }) {
   const schema = useSchema()
   const showToast = useToast()
   const [copied, setCopied] = useState(false)
+  const [enhanced, setEnhanced] = useState<string | null>(null)
+  const [enhancing, setEnhancing] = useState(false)
 
   if (!active) return null
 
-  const content = generateContent(tool.id, schema)
+  const generated = generateContent(tool.id, schema)
+  const content = enhanced ?? generated
   const preview = content.split("\n").slice(0, 5).join("\n")
 
   const handleCopy = async () => {
@@ -95,6 +98,26 @@ function ExportCard({ tool, active }: { tool: ToolDef; active: boolean }) {
       setTimeout(() => setCopied(false), 2000)
     } catch {
       showToast("Copy failed — check clipboard permissions", "error")
+    }
+  }
+
+  const handleEnhance = async () => {
+    setEnhancing(true)
+    try {
+      const res = await fetch("/api/enhance-export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ schema, toolName: tool.name }),
+      })
+      if (!res.ok) throw new Error("request failed")
+      const data = await res.json()
+      if (!data.content) throw new Error("empty response")
+      setEnhanced(data.content)
+      showToast(`Enhanced ${tool.name} export with Gemini`)
+    } catch {
+      showToast("AI enhance failed — try again", "error")
+    } finally {
+      setEnhancing(false)
     }
   }
 
@@ -158,6 +181,15 @@ function ExportCard({ tool, active }: { tool: ToolDef; active: boolean }) {
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
           {copied ? "Copied!" : "Copy"}
+        </button>
+
+        <button
+          onClick={handleEnhance}
+          disabled={enhancing}
+          className="cursor-pointer flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[rgba(120,82,238,0.3)] bg-[rgba(120,82,238,0.08)] text-xs font-medium text-[#a882ff] hover:bg-[rgba(120,82,238,0.15)] transition-colors active:scale-95 disabled:opacity-60"
+        >
+          <Wand2 size={12} className={enhancing ? "animate-pulse" : ""} />
+          {enhancing ? "Enhancing…" : enhanced ? "Re-enhance" : "AI Enhance"}
         </button>
 
         {tool.downloadName && (
